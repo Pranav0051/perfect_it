@@ -1,8 +1,9 @@
 import path from 'path'
-import { buildFigmaConfig } from '@payloadcms/figma'
+import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { en as adminLanguage } from '@payloadcms/translations/languages/en'
-import { fileURLToPath } from 'url'
+import { buildConfig } from 'payload'
 import { Admins } from './collections/Admins'
 import { Media } from './collections/Media'
 import { Folders } from './collections/Folders'
@@ -10,10 +11,18 @@ import { Tags } from './collections/Tags'
 import { WorkshopFAQs } from './collections/WorkshopFAQs'
 import { WorkshopRegistrations } from './collections/WorkshopRegistrations'
 
-const filename = fileURLToPath(import.meta.url)
-const dirname = path.dirname(filename)
+const dirname = path.resolve(process.cwd(), 'src')
 
-export default buildFigmaConfig({
+export default buildConfig({
+  secret: process.env.PAYLOAD_SECRET || 'perfect-it-dev-secret',
+  editor: lexicalEditor(),
+  db: sqliteAdapter({
+    client: {
+      url:
+        process.env.DATABASE_URI ||
+        (process.env.VERCEL ? 'file:/tmp/payload.db' : 'file:./payload.db'),
+    },
+  }),
   admin: {
     user: Admins.slug,
     constrainWidth: true,
@@ -30,7 +39,7 @@ export default buildFigmaConfig({
   },
   i18n: {
     fallbackLanguage: 'en',
-    supportedLanguages: { 'en': adminLanguage },
+    supportedLanguages: { en: adminLanguage },
   },
   collections: [Admins, Media, Folders, Tags, WorkshopFAQs, WorkshopRegistrations],
   typescript: {
@@ -42,9 +51,4 @@ export default buildFigmaConfig({
     defaultLocale: 'en',
   },
   plugins: [mcpPlugin({})],
-  figma: {
-    imageTransforms: {
-      collections: { [Media.slug]: { variants: [] } },
-    },
-  },
 })
